@@ -1,0 +1,28 @@
+name: "Android Repository Setup Action"
+description: "Custom action to configure the git repository and setup android configuration"
+runs:
+  using: "composite"
+  steps:
+    - name: Base Action setup
+      uses: ./sdk-ci-actions/actions/action-setup
+
+    - name: Set up JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: "zulu"
+        java-version: 21
+
+    - name: Set up gradle cache
+      uses: gradle/actions/setup-gradle@v5
+      with:
+        validate-wrappers: false
+        cache-read-only: ${{ github.event_name == 'pull_request' && github.ref != 'refs/heads/development' }}
+        gradle-home-cache-cleanup: true
+        gradle-home-cache-includes: |
+          caches
+          notifications
+          jdks
+          wrapper
+        gradle-home-cache-excludes: |
+          caches/build-cache-1
+          caches/modules-2/modules-2.lock

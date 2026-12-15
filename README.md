@@ -10,11 +10,16 @@ a personal access token, and none writes to GitHub.
 | Action | What it does |
 |---|---|
 | [`npm-publish`](actions/npm-publish/action.yml) | Publishes the npm packages listed in a JSON file, skipping versions already on npm. Uses npm trusted publishing (OIDC). |
+| [`action-setup`](actions/action-setup/action.yml) | Sets the git user name and email. |
+| [`android-repository-setup`](actions/android-repository-setup/action.yml) | `action-setup`, plus JDK 21 and the Gradle cache. |
+| [`ios-action-setup`](actions/ios-action-setup/action.yml) | Ruby, git user, and optionally Xcode, CocoaPods and tuist. |
+| [`flutter-repository-setup`](actions/flutter-repository-setup/action.yml) | `android-repository-setup`, `ios-action-setup` on macOS, Flutter and melos. |
 
 ## Usage
 
-Check this repository out next to your code, pinned to a tag or commit, and use the actions by
-path:
+Check this repository out next to your code at the path `sdk-ci-actions`, pinned to a tag or
+commit, and use the actions by path. Actions that use other actions here find them through that
+path, so keep it.
 
 ```yaml
 permissions:

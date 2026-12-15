@@ -1,0 +1,19 @@
+name: 'Flutter Repository Setup Action'
+description: 'Custom action to configure the git repository and setup Flutter repository configuration'
+runs:
+  using: "composite"
+  steps:
+    - name: Android configuration
+      uses: ./sdk-ci-actions/actions/android-repository-setup
+    - name: iOS configuration
+      if: runner.os == 'macOS'
+      uses: ./sdk-ci-actions/actions/ios-action-setup
+    - name: Install Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.44.0'
+    - name: Setup Melos and Flutter
+      shell: bash
+      run: |
+        dart pub global activate melos
+        flutter config --enable-swift-package-manager

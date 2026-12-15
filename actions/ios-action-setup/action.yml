@@ -1,0 +1,64 @@
+name: iOS SDK action setup
+description: Perform setup steps required for iOS SDKs
+inputs:
+  setup-xcode:
+    description: Whether to setup Xcode
+    required: false
+    default: 'true'
+  setup-cocoapods:
+    description: Whether to setup CocoaPods
+    required: false
+    default: ''
+  setup-tuist:
+    description: Whether to setup Tuist
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Setup Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: 3
+
+    - name: Configure git
+      shell: bash
+      run: |
+        git config --global user.name "sdk-bot-user"
+        git config --global user.email "sdk.bot@moengage.com"
+
+    - name: Setup Xcode version
+      if: ${{ inputs.setup-xcode == 'true' }}
+      uses: maxim-lobanov/setup-xcode@v1.4.1
+      with:
+        xcode-version: '26.1.1'
+
+    - name: Set Xcode Toolchain
+      if: ${{ inputs.setup-xcode == 'true' }}
+      shell: bash
+      run: |
+        echo "TOOLCHAINS=com.apple.dt.toolchain.XcodeDefault" >> $GITHUB_ENV
+
+    - name: Setup Cocoapods
+      if: ${{ inputs.setup-cocoapods == 'true' || inputs.setup-xcode == 'true' }}
+      uses: maxim-lobanov/setup-cocoapods@v1
+      with:
+        version: latest
+
+    - name: Install mise
+      if: ${{ inputs.setup-tuist == 'true' || inputs.setup-xcode == 'true' }}
+      shell: bash
+      run: |
+        curl https://mise.run | sh
+        echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+    - name: Install tuist via mise
+      if: ${{ inputs.setup-tuist == 'true' || inputs.setup-xcode == 'true' }}
+      shell: bash
+      run: |
+        mise install tuist@4.61.1
+        mise use -g tuist@4.61.1
+        echo "$HOME/.local/share/mise/shims" >> $GITHUB_PATH
+      env:
+        # Only to avoid GitHub API rate limits while downloading tuist.
+        GITHUB_TOKEN: ${{ github.token }}
