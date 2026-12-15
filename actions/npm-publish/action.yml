@@ -1,0 +1,32 @@
+name: 'Npm Publish'
+description: >
+  Publishes the npm packages listed in a JSON file, skipping versions already on npm.
+  Logs in to npm with npm trusted publishing (OIDC): the calling job needs
+  `permissions: id-token: write` and no npm or GitHub token.
+inputs:
+  working-directory:
+    description: 'Directory of the checked-out repository that holds the packages'
+    required: false
+    default: '.'
+  packages-file:
+    description: 'JSON array of package folders to publish, relative to working-directory'
+    required: false
+    default: 'release/releasing-plugins.json'
+runs:
+  using: "composite"
+  steps:
+    - name: Setup node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        registry-url: 'https://registry.npmjs.org'
+    # npm trusted publishing (OIDC) requires npm >= 11.5.1.
+    - name: Ensure npm supports trusted publishing
+      shell: bash
+      run: npm install -g npm@^11.5.1
+    - name: Publish packages
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PACKAGES_FILE: ${{ inputs.packages-file }}
+      run: node "${{ github.action_path }}/../../scripts/hybrid/npm-publish.js"
