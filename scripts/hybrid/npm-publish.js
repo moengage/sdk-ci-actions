@@ -9,6 +9,12 @@
 // A version already on npm is skipped, so a failed run can simply be re-run. Each package is
 // installed and built (`npm run build`) before it's published. This script only reads the
 // repository and runs npm: it needs no GitHub token.
+//
+// Why JavaScript, when the other release scripts are Kotlin: this runs in a job that can publish
+// to npm (id-token: write), so it should load no code beyond what the job already has. Node is
+// already installed (and pinned) for npm, and reads JSON natively. A Kotlin script would need
+// the Kotlin runtime from the runner image (unpinned) and would download org.json from Maven
+// Central on every run, unverified, with publish rights.
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
