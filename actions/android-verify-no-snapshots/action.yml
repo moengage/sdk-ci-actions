@@ -1,0 +1,66 @@
+# Fails the build when any Gradle file pulls a SNAPSHOT dependency.
+#
+# Detection covers three cases, because a literal `-SNAPSHOT` is often absent from the
+# dependency line itself:
+#   1. a literal version            implementation("com.moengage:core:1.2.0-SNAPSHOT")
+#   2. an interpolated property     platform("com.moengage:android-bom:$bomVersion")
+#      that resolves to a snapshot, from an ext block, a sibling *.gradle file or an
+#      ancestor gradle.properties
+#   3. a snapshot repository        maven { url "https://.../repositories/snapshots/" }
+#
+# The caller must already have checked out:
+#   - this repository to `sdk-ci-actions/`;
+#   - the repository under test to `working-directory` (default `source/`).
+#
+# Platform agnostic: the scan is pure JVM file IO with no shell-outs, so it behaves
+# identically on ubuntu, macos and windows runners and in every SDK repository.
+name: Android Verify no SNAPSHOT dependencies
+description: Scans Gradle build files for SNAPSHOT dependencies and fails the build if any are found.
+
+inputs:
+  working-directory:
+    description: Directory the repository under test is checked out to.
+    required: false
+    default: source
+  roots:
+    description: >
+      Whitespace-separated directories to scan, relative to working-directory. Defaults
+      to the whole working directory, which needs no per-repository configuration since
+      node_modules and build output are skipped by the scanner.
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    # Callers that already ran npm-repository-setup (or action-setup directly) have the
+    # Kotlin CLI on PATH, since action-setup appends it to $GITHUB_PATH and that applies
+    # to every later step in the job. Skip the redundant cache restore in that case, but
+    # keep the fallback so this action also works standalone.
+    - name: Check for the Kotlin CLI
+      id: kotlin-cli
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v kotlin >/dev/null 2>&1; then
+          echo "Kotlin CLI already on PATH: $(command -v kotlin)"
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=false" >> "$GITHUB_OUTPUT"
+        fi
+    # git config + the cached Kotlin CLI only — no node, android SDK or cocoapods setup.
+    # Resolved against the workspace root, hence the hardcoded checkout path above.
+    - name: Automation script setup
+      if: steps.kotlin-cli.outputs.present != 'true'
+      uses: ./sdk-ci-actions/actions/action-setup
+    - name: Verify no SNAPSHOT dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ROOTS: ${{ inputs.roots }}
+      run: |
+        set -euo pipefail
+        # Split ROOTS into one argument per root explicitly rather than relying on
+        # unquoted word splitting, which is shell dependent.
+        read -ra root_list <<< "$ROOTS"
+        kotlin "$GITHUB_ACTION_PATH/../../scripts/android/verify-no-snapshots.main.kts" "${root_list[@]}"

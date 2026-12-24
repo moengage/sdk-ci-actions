@@ -1,0 +1,39 @@
+name: 'Npm Repository Setup Action'
+description: 'Custom action to configure the git repository and setup npm repository configuration'
+inputs:
+  platform:
+    description: >
+      Target platform (hybrid, node, all). Android JDK/Gradle setup is skipped for
+      non-android platforms. Use `node` for a pure Node/TypeScript repository: it sets up git,
+      Kotlin and Node only, skipping the native sample app tooling (CocoaPods, install-local).
+    required: false
+    default: 'all'
+runs:
+  using: "composite"
+  steps:
+    - name: Base Action setup
+      uses: ./sdk-ci-actions/actions/action-setup
+    - name: Android configuration
+      if: ${{ inputs.platform == 'android' || inputs.platform == 'all' }}
+      uses: ./sdk-ci-actions/actions/android-repository-setup
+    - name: Setup node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        registry-url: 'https://registry.npmjs.org'
+    # npm trusted publishing (OIDC) requires npm >= 11.5.1. Node 24 currently bundles a
+    # newer npm, but node-version is a floating range - pin the floor explicitly so a
+    # resolved Node never silently drops OIDC auth back to a (nonexistent) token.
+    - name: Ensure npm supports trusted publishing
+      if: ${{ inputs.platform == 'node' }}
+      shell: bash
+      run: npm install -g npm@^11.5.1
+    # Sample app tooling: install-local wires the local plugins into the sample apps and
+    # CocoaPods builds the iOS one. Neither applies to a pure Node repository.
+    - name: Npm configuration
+      if: ${{ inputs.platform != 'node' }}
+      shell: bash
+      run: |
+        npm install -g install-local@3.0.1
+        npm install -g typescript
+        sudo gem install cocoapods

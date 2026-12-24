@@ -12,6 +12,8 @@ a personal access token, and none writes to GitHub.
 | [`npm-publish`](actions/npm-publish/action.yml) | Publishes the npm packages listed in a JSON file, skipping versions already on npm. Uses npm trusted publishing (OIDC). |
 | [`action-setup`](actions/action-setup/action.yml) | Sets the git user name and email. |
 | [`android-repository-setup`](actions/android-repository-setup/action.yml) | `action-setup`, plus JDK 21 and the Gradle cache. |
+| [`npm-repository-setup`](actions/npm-repository-setup/action.yml) | `action-setup` and Node, plus the Android setup and the sample app tools depending on `platform`. |
+| [`android-verify-no-snapshots`](actions/android-verify-no-snapshots/action.yml) | Fails if a Gradle file uses a SNAPSHOT dependency. |
 | [`ios-action-setup`](actions/ios-action-setup/action.yml) | Ruby, git user, and optionally Xcode, CocoaPods and tuist. |
 | [`flutter-repository-setup`](actions/flutter-repository-setup/action.yml) | `android-repository-setup`, `ios-action-setup` on macOS, Flutter and melos. |
 
@@ -19,10 +21,11 @@ a personal access token, and none writes to GitHub.
 
 | Script | What it does |
 |---|---|
+| [`scripts/hybrid/npm-verification.main.kts`](scripts/hybrid/npm-verification.main.kts) | Verifies the React Native plugins and sample apps. Imported by React-Native's PR check. |
 | [`scripts/ios/validate_changelog.rb`](scripts/ios/validate_changelog.rb) | Fails if a package changed since its last tag has no unreleased CHANGELOG entry. Run from the package root. |
 | [`scripts/ios/build_swift_package.rb`](scripts/ios/build_swift_package.rb) | Builds the Swift package for the iOS (and tvOS, if supported) simulator. Run from the package root. |
 
-They are copies of `scripts/release/ios/` in sdk-automation-scripts, used by the iOS partner and plugin PR checks; `common.rb` is their shared helper. They read only the local checkout.
+The iOS scripts are copies of `scripts/release/ios/` in sdk-automation-scripts, used by the iOS partner and plugin PR checks; `common.rb` is their shared helper. They read only the local checkout.
 
 ## Usage
 
